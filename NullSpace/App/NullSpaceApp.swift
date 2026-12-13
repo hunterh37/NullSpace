@@ -31,5 +31,10 @@ struct NullSpaceApp: App {
             LatticeRoomView().environment(model)
         }
         .immersionStyle(selection: $model.style, in: .mixed, .full)
+
+        ImmersiveSpace(id: Mode.quantum.rawValue) {
+            QuantumRoomView().environment(model)
+        }
+        .immersionStyle(selection: $model.style, in: .mixed, .full)
     }
 }

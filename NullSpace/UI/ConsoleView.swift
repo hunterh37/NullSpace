@@ -20,11 +20,21 @@ struct ConsoleView: View {
         .panel(radius: 40)
         .task {
             model.sky.start(host: model.agentHost)
-            // `-enter sky|city|lattice` opens a mode at launch (demos, screenshots).
+            // `-enter sky|city|lattice|quantum` opens a mode at launch (demos, screenshots).
+            // `-lesson 7` starts the Quantum Lab at that step.
             let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "-select"), i + 1 < args.count, let mode = Mode(rawValue: args[i + 1]) {
+                model.selected = mode
+            }
+            if let i = args.firstIndex(of: "-lesson"), i + 1 < args.count, let n = Int(args[i + 1]) {
+                model.quantum.step = max(0, min(Lesson.allCases.count - 1, n - 1))
+            }
             if let i = args.firstIndex(of: "-enter"), i + 1 < args.count, let mode = Mode(rawValue: args[i + 1]) {
                 model.selected = mode
                 await toggle(mode)
+                #if DEBUG
+                if args.contains("-play") { model.quantum.debugPlay() }
+                #endif
             }
         }
     }
@@ -37,9 +47,9 @@ struct ConsoleView: View {
                 Text("NULL SPACE").font(.mono(26, .bold)).tracking(6)
                 Text("security, made visible").font(.mono(13)).foregroundStyle(.white.opacity(0.5))
             }
-            .padding(.bottom, 34)
+            .padding(.bottom, 26)
 
-            VStack(spacing: 12) {
+            VStack(spacing: 10) {
                 ForEach(Mode.allCases) { mode in tile(mode) }
             }
 
@@ -84,7 +94,7 @@ struct ConsoleView: View {
                 }
             }
             .padding(.horizontal, 18)
-            .padding(.vertical, 16)
+            .padding(.vertical, 13)
             .foregroundStyle(isSelected ? Color.black : Color.white)
             .background(isSelected ? Color.white : Color.white.opacity(0.0001), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(isSelected ? 0 : 0.18), lineWidth: 1))
@@ -123,6 +133,7 @@ struct ConsoleView: View {
                 case .sky: SkyControls(sky: model.sky)
                 case .city: CityControls(city: model.city, host: model.agentHost)
                 case .lattice: LatticeControls(lattice: model.lattice)
+                case .quantum: QuantumControls(q: model.quantum)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
