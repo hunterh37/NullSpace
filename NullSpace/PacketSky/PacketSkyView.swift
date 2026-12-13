@@ -164,7 +164,9 @@ final class SkyScene {
             guard let f = sky.flows[id] else { continue }
             if let b = built[id], b.risk == f.risk, b.blocked == f.isBlocked { continue }
             flowsRoot.children.first(where: { $0.name == "flow:" + id })?.removeFromParent()
-            flowsRoot.addChild(makeFlow(f, from: originPoint))
+            let km = Route.distanceKm(lat1: o.lat, lon1: o.lon, lat2: f.lat, lon2: f.lon)
+            let decisions = f.isBlocked ? 0 : Route.decisionCount(km: km)
+            flowsRoot.addChild(makeFlow(f, from: originPoint, decisions: decisions))
             built[id] = (f.risk, f.isBlocked)
         }
 
@@ -205,7 +207,7 @@ final class SkyScene {
         applyRotation()
     }
 
-    private func makeFlow(_ f: Flow, from origin: SIMD3<Float>) -> Entity {
+    private func makeFlow(_ f: Flow, from origin: SIMD3<Float>, decisions: Int) -> Entity {
         let e = Entity()
         e.name = "flow:" + f.id
         let dest = Geo.point(lat: f.lat, lon: f.lon, radius: radius)
@@ -235,9 +237,39 @@ final class SkyScene {
 
         // A packet in flight. Blocked packets die halfway: they hit the wall.
         let packet = ModelEntity(mesh: .generateSphere(radius: hot ? 0.0032 : 0.0022), materials: [Mono.unlit(1)])
-        let route = f.isBlocked ? Array(path.prefix(path.count / 2)) : path
-        packet.components.set(TravelComponent(path: route, speed: hot ? 0.45 : 0.25, t: Float.random(in: 0..<1)))
+        var route = f.isBlocked ? Array(path.prefix(path.count / 2)) : path
+        var stops: [Float] = []
+        if decisions > 0 {
+            route = Array(path.reversed())   // far-away sender: the packet travels toward you
+            stops = (1...decisions).map { Float($0) / Float(decisions + 1) }
+            e.addChild(decisionMarkers(on: route, at: stops))
+        }
+        packet.components.set(TravelComponent(path: route, speed: hot ? 0.45 : 0.25, t: Float.random(in: 0..<1), stops: stops))
         e.addChild(packet)
         return e
+    }
+
+    /// At each stop: a ring for the router, and a dashed stub for the path it did not take.
+    private func decisionMarkers(on route: [SIMD3<Float>], at stops: [Float]) -> Entity {
+        let root = Entity()
+        var stubs = MeshBuilder()
+        for (n, stop) in stops.enumerated() {
+            let x = stop * Float(route.count - 1)
+            let i = min(Int(x), route.count - 2)
+            let p = simd_mix(route[i], route[i + 1], SIMD3(repeating: x - Float(i)))
+            let up = simd_normalize(p)
+            let forward = simd_normalize(route[i + 1] - route[i])
+            let side = simd_normalize(simd_cross(forward, up)) * (n.isMultiple(of: 2) ? 1 : -1)
+            stubs.addDashedTube((0...8).map { p + (side + forward) * (Float($0) * 0.004) }, radius: 0.0006, run: 1)
+
+            var ring = MeshBuilder()
+            ring.addRing(radius: 0.008, thickness: 0.0007)
+            let node = ring.entity(Mono.unlit(0.9))
+            node.position = p
+            node.orientation = simd_quatf(from: [0, 0, 1], to: up)
+            root.addChild(node)
+        }
+        root.addChild(stubs.entity(Mono.unlit(0.45)))
+        return root
     }
 }

@@ -95,6 +95,7 @@ struct SkyInspector: View {
                     .font(.mono(14)).foregroundStyle(.white.opacity(0.75))
                     Hairline()
                     row("PLACE", f.place.isEmpty ? "—" : f.place)
+                    row("ROUTE", routeSummary(f))
                     row("CATEGORY", f.category.uppercased())
                     row("RISK", String(repeating: "■", count: f.risk) + String(repeating: "□", count: 3 - f.risk))
                     row("SEEN", "\(f.count)×")
@@ -115,6 +116,13 @@ struct SkyInspector: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: sky.selectedID)
+    }
+
+    private func routeSummary(_ f: Flow) -> String {
+        let km = Route.distanceKm(lat1: sky.origin.lat, lon1: sky.origin.lon, lat2: f.lat, lon2: f.lon)
+        let n = f.isBlocked ? 0 : Route.decisionCount(km: km)
+        let distance = "\(Int(km)) km"
+        return n == 0 ? distance : "\(distance) · \(n) choice\(n == 1 ? "" : "s") (illustration)"
     }
 
     private func row(_ k: String, _ v: String) -> some View {

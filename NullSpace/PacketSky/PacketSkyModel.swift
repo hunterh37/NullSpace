@@ -54,6 +54,22 @@ struct Flow: Codable, Identifiable, Hashable {
     }
 }
 
+/// Illustrative routing: the agent does not measure the real path a packet takes.
+enum Route {
+    /// Great-circle distance in kilometres (haversine formula).
+    static func distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double) -> Double {
+        let rad = Double.pi / 180
+        let dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad
+        let a = pow(sin(dLat / 2), 2) + cos(lat1 * rad) * cos(lat2 * rad) * pow(sin(dLon / 2), 2)
+        return 2 * 6371 * asin(min(1, sqrt(a)))
+    }
+
+    /// Decision points to draw: none under 4,000 km, then roughly one per 3,000 km.
+    static func decisionCount(km: Double) -> Int {
+        km < 4000 ? 0 : max(1, Int(km / 3000))
+    }
+}
+
 private struct Envelope: Decodable {
     var type: String
     var flow: Flow?

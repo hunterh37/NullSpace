@@ -6,6 +6,8 @@ struct TravelComponent: Component {
     var path: [SIMD3<Float>]
     var speed: Float          // path-fractions per second
     var t: Float = 0
+    var stops: [Float] = []   // path-fractions where the traveller pauses
+    var hold: Float = 0       // seconds left in the current pause
 }
 
 /// Breathing scale, used for "hot" objects (risky flows, critical vulns, the target point).
@@ -43,7 +45,17 @@ final class MotionSystem: System {
 
         for e in context.entities(matching: Self.travel, updatingSystemWhen: .rendering) {
             guard var c = e.components[TravelComponent.self], c.path.count > 1 else { continue }
-            c.t = (c.t + dt * c.speed).truncatingRemainder(dividingBy: 1)
+            if c.hold > 0 {
+                c.hold -= dt
+                e.components.set(c)
+                continue
+            }
+            var next = c.t + dt * c.speed
+            if let stop = c.stops.first(where: { c.t < $0 && next >= $0 }) {
+                next = stop
+                c.hold = 0.6
+            }
+            c.t = next.truncatingRemainder(dividingBy: 1)
             let f = c.t * Float(c.path.count - 1)
             let i = min(Int(f), c.path.count - 2)
             e.position = simd_mix(c.path[i], c.path[i + 1], SIMD3(repeating: f - Float(i)))
