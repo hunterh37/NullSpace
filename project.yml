@@ -1,0 +1,50 @@
+name: NullSpace
+options:
+  bundleIdPrefix: org.dicyaninlabs
+  developmentLanguage: en
+  deploymentTarget:
+    visionOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    DEVELOPMENT_TEAM: NWR2UZ4V67
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  NullSpace:
+    type: application
+    platform: visionOS
+    sources:
+      - NullSpace
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.dicyaninlabs.nullspace
+        PRODUCT_NAME: NullSpace
+        TARGETED_DEVICE_FAMILY: "7"
+    info:
+      path: NullSpace/Info.plist
+      properties:
+        CFBundleDisplayName: NULL SPACE
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        NSLocalNetworkUsageDescription: Connects to the NULL SPACE agent on your Mac to stream network traffic and scan results.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UIApplicationPreferredDefaultSceneSessionRole: UIWindowSceneSessionRoleApplication
+          UISceneConfigurations:
+            UISceneSessionRoleImmersiveSpaceApplication:
+              - UISceneInitialImmersionStyle: UIImmersionStyleFull
+schemes:
+  NullSpace:
+    build:
+      targets:
+        NullSpace: all
+    run:
+      config: Debug

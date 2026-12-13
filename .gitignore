@@ -1,0 +1,4 @@
+build/
+*.xcodeproj/
+agent/.venv/
+__pycache__/
